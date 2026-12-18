@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+venv/
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+*.key
+
+# Runtime-generated files (created when the app runs)
+resume_data.json
+*_Resume_Adapted.docx
+
+# OS files
+.DS_Store
+Thumbs.db

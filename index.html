@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Tailor AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e0e0f; --surface: #161618; --surface2: #1e1e21;
+    --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.14);
+    --text: #f0ede8; --muted: #7a7875; --accent: #c9a96e;
+    --accent-dim: rgba(201,169,110,0.12); --accent-border: rgba(201,169,110,0.3);
+    --success: #4caf7d; --success-dim: rgba(76,175,125,0.1); --danger: #e05c5c;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Instrument Sans', sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+  .container { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+  header { margin-bottom: 40px; }
+  .eyebrow { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-family: 'DM Serif Display', serif; font-size: 34px; font-weight: 400; line-height: 1.15; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+  .card-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'Instrument Sans', sans-serif; font-size: 13px; line-height: 1.6; padding: 14px 16px; resize: vertical; outline: none; transition: border-color .2s; }
+  textarea:focus { border-color: var(--accent-border); }
+  textarea::placeholder { color: var(--muted); }
+  .btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; width: 100%; border-radius: 8px; font-family: 'Instrument Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; border: none; background: var(--accent); color: #0e0e0f; margin-top: 8px; transition: all .2s; }
+  .btn-primary:hover { background: #d4b57a; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-outline { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1px solid var(--border-hover); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font-size: 13px; font-family: 'Instrument Sans', sans-serif; transition: all .15s; }
+  .btn-outline:hover { border-color: var(--accent-border); color: var(--accent); }
+  .btn-docx { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; width: 100%; border-radius: 8px; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid var(--accent-border); background: var(--accent-dim); color: var(--accent); margin-top: 12px; transition: all .2s; }
+  .btn-docx:hover { background: rgba(201,169,110,0.2); }
+  .btn-docx:disabled { opacity: .4; cursor: not-allowed; }
+  .status { display: none; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 8px; background: var(--accent-dim); border: 1px solid var(--accent-border); color: var(--accent); font-size: 13px; margin-bottom: 16px; font-family: 'DM Mono', monospace; }
+  .status.visible { display: flex; }
+  .status.error { background: rgba(224,92,92,0.1); border-color: rgba(224,92,92,0.3); color: var(--danger); }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(201,169,110,0.3); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .output-section { display: none; margin-top: 24px; }
+  .output-section.visible { display: block; }
+  .output-card { background: var(--surface); border: 1px solid var(--accent-border); border-radius: 12px; overflow: hidden; }
+  .output-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .output-toolbar span { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .output-body { padding: 28px 32px; white-space: pre-wrap; font-family: 'Instrument Sans', sans-serif; font-size: 13px; line-height: 1.75; color: var(--text); max-height: 500px; overflow-y: auto; }
+  .output-body::-webkit-scrollbar { width: 4px; }
+  .output-body::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  .pill { font-family: 'DM Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 1px solid rgba(76,175,125,0.3); color: var(--success); background: var(--success-dim); }
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+  .section-mini-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .tip-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="eyebrow">Resume Tailor AI</div>
+    <h1>Turn any JD into<br><em>your</em> resume.</h1>
+    <p class="subtitle">Paste a job description. Get a tailored .docx in 20 seconds.</p>
+  </header>
+
+  <div class="card">
+    <div class="card-label">Job description</div>
+    <textarea id="jd" rows="12" placeholder="Paste the full job description here..."></textarea>
+  </div>
+
+  <div id="status" class="status">
+    <div class="spinner"></div>
+    <span id="status-text">Adapting resume to JD...</span>
+  </div>
+
+  <button class="btn-primary" id="adapt-btn" onclick="adapt()">Adapt resume to this JD →</button>
+
+  <div class="output-section" id="output">
+    <div class="divider"></div>
+
+    <div class="section-mini-label">Keywords matched</div>
+    <div class="pills" id="pills"></div>
+
+    <div class="divider"></div>
+
+    <div class="output-card">
+      <div class="output-toolbar">
+        <span>Adapted resume preview</span>
+        <div class="toolbar-actions">
+          <button class="btn-outline" onclick="copyOut()">Copy text</button>
+        </div>
+      </div>
+      <div class="output-body" id="out-body"></div>
+    </div>
+
+    <button class="btn-docx" id="docx-btn" onclick="downloadDocx()">
+      Download as .docx (Word) →
+    </button>
+
+    <div class="divider"></div>
+    <div class="section-mini-label">Application tips</div>
+    <div class="tips-grid" id="tips"></div>
+  </div>
+</div>
+
+<script>
+let currentData = null;
+
+async function adapt() {
+  const jd = document.getElementById('jd').value.trim();
+  if (!jd) { showStatus('Paste a job description first.', true); return; }
+
+  const btn = document.getElementById('adapt-btn');
+  btn.disabled = true;
+  document.getElementById('docx-btn').disabled = true;
+  showStatus('Adapting resume to JD...');
+
+  try {
+    const res = await fetch('/adapt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jd })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    currentData = data;
+
+    // Render preview
+    const preview = buildPreview(data);
+    document.getElementById('out-body').textContent = preview;
+
+    // Keywords
+    const pillsEl = document.getElementById('pills');
+    pillsEl.innerHTML = '';
+    (data.keywords || []).forEach(k => {
+      const p = document.createElement('span');
+      p.className = 'pill';
+      p.textContent = k;
+      pillsEl.appendChild(p);
+    });
+
+    // Tips
+    const tipsEl = document.getElementById('tips');
+    tipsEl.innerHTML = '';
+    (data.tips || []).forEach(t => {
+      const d = document.createElement('div');
+      d.className = 'tip-card';
+      d.textContent = t;
+      tipsEl.appendChild(d);
+    });
+
+    document.getElementById('output').classList.add('visible');
+    document.getElementById('docx-btn').disabled = false;
+    hideStatus();
+    document.getElementById('output').scrollIntoView({ behavior: 'smooth' });
+
+  } catch(err) {
+    showStatus('Error: ' + err.message, true);
+  }
+  btn.disabled = false;
+}
+
+function buildPreview(data) {
+  let lines = [];
+  lines.push('ALEX MORGAN');
+  lines.push('Pune, India  |  alex.morgan@example.com  |  linkedin.com/in/example\n');
+  lines.push('SUMMARY');
+  lines.push(data.summary + '\n');
+  lines.push('PROFESSIONAL EXPERIENCE');
+  data.experience.forEach(job => {
+    lines.push(`\n${job.title}, ${job.company}  |  ${job.dates}`);
+    job.bullets.forEach(b => lines.push(`• ${b}`));
+  });
+  lines.push('\nEDUCATION');
+  lines.push('B.Com (Hons.), Example University  |  2021–2024\n');
+  lines.push('SKILLS & CERTIFICATIONS');
+  lines.push(`Tools: ${data.skills.tools}`);
+  lines.push(`Analytics: ${data.skills.analytics}`);
+  lines.push('Certifications: Google Data Analytics — Coursera\n');
+  lines.push('KEY PROJECTS');
+  data.projects.forEach(p => lines.push(`${p.name}: ${p.description}`));
+  return lines.join('\n');
+}
+
+async function downloadDocx() {
+  if (!currentData) return;
+  const btn = document.getElementById('docx-btn');
+  btn.disabled = true;
+  btn.textContent = 'Generating .docx...';
+
+  try {
+    const res = await fetch('/generate-docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(currentData)
+    });
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Tailored_Resume.docx';
+    a.click();
+    URL.revokeObjectURL(url);
+    btn.textContent = 'Downloaded!';
+    setTimeout(() => { btn.textContent = 'Download as .docx (Word) →'; btn.disabled = false; }, 2000);
+  } catch(err) {
+    btn.textContent = 'Error — try again';
+    btn.disabled = false;
+  }
+}
+
+function showStatus(msg, isError=false) {
+  const el = document.getElementById('status');
+  el.classList.add('visible');
+  el.classList.toggle('error', isError);
+  document.getElementById('status-text').textContent = msg;
+  el.querySelector('.spinner').style.display = isError ? 'none' : 'block';
+}
+function hideStatus() { document.getElementById('status').classList.remove('visible'); }
+function copyOut() {
+  navigator.clipboard.writeText(document.getElementById('out-body').textContent);
+  event.target.textContent = 'Copied!';
+  setTimeout(() => event.target.textContent = 'Copy text', 1500);
+}
+</script>
+</body>
+</html>
